@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guten Morgen 🌿</title>
+<style>
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html, body{
+    height:100%;
+    overflow:hidden;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+
+  body{
+    position:relative;
+    background:#000;
+  }
+
+  /* ===== PASSWORT-OVERLAY ===== */
+  #lockScreen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, #1a1a2e 0%, #000000 100%);
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    transition: opacity 0.8s ease;
+  }
+
+  .lock-box {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 2.5rem 2rem;
+    border-radius: 30px;
+    max-width: 400px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+  }
+
+  .lock-box h2 {
+    color: #fff;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+
+  .lock-box p {
+    color: #b0c4de;
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .lock-box input {
+    width: 100%;
+    padding: 0.8rem 1rem;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 1rem;
+    text-align: center;
+    outline: none;
+    margin-bottom: 1rem;
+    transition: border-color 0.3s ease;
+  }
+
+  .lock-box input:focus {
+    border-color: #9fe0ff;
+  }
+
+  .lock-box button {
+    width: 100%;
+    padding: 0.8rem 1rem;
+    border-radius: 14px;
+    border: none;
+    background: #9fe0ff;
+    color: #0b0e2e;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s ease, background 0.3s ease;
+  }
+
+  .lock-box button:hover {
+    background: #ffffff;
+    transform: scale(1.02);
+  }
+
+  .error-msg {
+    color: #ff8fa3;
+    font-size: 0.85rem;
+    margin-top: 0.8rem;
+    height: 1.2rem;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .error-msg.show {
+    opacity: 1;
+  }
+
+  /* ===== 1. Vollbild-Video-Hintergrund ===== */
+  #bgVideo{
+    position:fixed;
+    inset:0;
+    width:100vw;
+    height:100vh;
+    object-fit:cover;
+    z-index:-1;
+  }
+
+  /* ===== Text-Bar ===== */
+  .text-bar{
+    position:fixed;
+    left:0;
+    right:0;
+    bottom: 6%;
+    display:flex;
+    justify-content:center;
+    padding: 0 1.5rem;
+    pointer-events:none;
+  }
+
+  #dynamicMsg{
+    max-width: 720px;
+    font-size: clamp(1.15rem, 3.6vw, 1.9rem);
+    font-weight:600;
+    line-height:1.5;
+    letter-spacing:0.01em;
+    color:#9fe0ff;
+    text-shadow: 0 2px 14px rgba(0,0,0,0.55), 0 0 18px rgba(159,224,255,0.35);
+    text-align:center;
+
+    opacity:0;
+    transform: translateY(18px);
+    transition: opacity 0.5s ease;
+  }
+
+  #dynamicMsg.swap{
+    opacity:0;
+  }
+
+  /* Hellblaues Herz am Satzende, leicht pulsierend */
+  .heart-icon{
+    display:inline-block;
+    margin-left:0.35em;
+    color:#9fe0ff;
+    animation: heart-beat 1.1s ease-in-out infinite;
+    transform-origin:center;
+  }
+
+  @keyframes heart-beat{
+    0%, 100%{ transform: scale(1); }
+    50%{ transform: scale(1.25); }
+  }
+
+  @media (max-width: 480px){
+    .text-bar{ bottom: 8%; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- PASSWORT SCHIRM -->
+  <div id="lockScreen">
+    <div class="lock-box">
+      <h2>Nur für dich 🤍</h2>
+      <p>Bitte gib das Passwort ein:</p>
+      <input type="password" id="passInput" placeholder="Passwort eingeben..." autocomplete="current-password">
+      <button onclick="checkPassword()">Öffnen</button>
+      <div class="error-msg" id="errorMsg">Falsches Passwort!</div>
+    </div>
+  </div>
+
+  <video id="bgVideo" muted loop playsinline>
+    <source src="katze.mp4" type="video/mp4">
+  </video>
+
+  <div class="text-bar">
+    <span id="dynamicMsg">Ich wünsche dir einen wunderschönen Morgen und einen erfolgreichen und super angenehmen Arbeitstag.</span>
+  </div>
+
+<script>
+  const video = document.getElementById('bgVideo');
+  const msgEl = document.getElementById('dynamicMsg');
+  const lockScreen = document.getElementById('lockScreen');
+  const passInput = document.getElementById('passInput');
+  const errorMsg = document.getElementById('errorMsg');
+  
+  const LOVE_WINDOW = 3; 
+  const MAIN_HTML = 'Ich wünsche dir einen wunderschönen Morgen und einen erfolgreichen und super angenehmen Arbeitstag.';
+  const LOVE_HTML = 'Ich liebe dich mein Schatz ' +
+    '<svg class="heart-icon" width="0.85em" height="0.85em" viewBox="0 0 32 29" xmlns="http://www.w3.org/2000/svg" fill="currentColor">' +
+    '<path d="M16 28.5 C 6 21, 0 15, 0 8.5 C 0 3.5, 4 0, 8.5 0 C 11.8 0, 14.4 1.8, 16 4.6 C 17.6 1.8, 20.2 0, 23.5 0 C 28 0, 32 3.5, 32 8.5 C 32 15, 26 21, 16 28.5 Z"/>' +
+    '</svg>';
+
+  let showingLove = false;      
+  let swapping = false;         
+
+  // Passwort-Prüfung
+  function checkPassword() {
+    const val = passInput.value.trim().toLowerCase();
+    if (val === 'gutenmorgenmeinschatz') {
+      // Passwort korrekt -> Schloss ausblenden, Video starten
+      lockScreen.style.opacity = '0';
+      setTimeout(() => {
+        lockScreen.style.display = 'none';
+        video.play();
+        msgEl.style.animation = 'soft-in 1.8s cubic-bezier(.22,.61,.36,1) forwards';
+      }, 800);
+    } else {
+      // Falsches Passwort -> Fehlermeldung zeigen
+      errorMsg.classList.add('show');
+      passInput.value = '';
+      setTimeout(() => {
+        errorMsg.classList.remove('show');
+      }, 2000);
+    }
+  }
+
+  // Auch mit Enter-Taste bestätigen können
+  passInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      checkPassword();
+    }
+  });
+
+  function swapTo(html){
+    swapping = true;
+    msgEl.classList.add('swap');       
+    setTimeout(() => {
+      msgEl.innerHTML = html;          
+      msgEl.classList.remove('swap');  
+      swapping = false;
+    }, 500);
+  }
+
+  video.addEventListener('timeupdate', () => {
+    if (!video.duration || swapping) return;
+    const timeLeft = video.duration - video.currentTime;
+    const shouldShowLove = timeLeft <= LOVE_WINDOW;
+
+    if (shouldShowLove !== showingLove) {
+      showingLove = shouldShowLove;
+      swapTo(showingLove ? LOVE_HTML : MAIN_HTML);
+    }
+  });
+</script>
+
+</body>
+</html>
